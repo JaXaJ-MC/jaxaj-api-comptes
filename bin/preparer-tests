@@ -4,7 +4,7 @@
 #   PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres bin/preparer-tests
 set -euo pipefail
 cd "$(dirname "$0")/.."
-MEMBRES=${MEMBRES:-../jaxaj-membres}
+MEMBRES=${MEMBRES:-../jaxaj-api-membres}
 
 APP_ENV=test php bin/console lexik:jwt:generate-keypair --skip-if-exists -q
 

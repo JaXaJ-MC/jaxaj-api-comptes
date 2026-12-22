@@ -18,14 +18,14 @@ jobs:
         env: { POSTGRES_PASSWORD: postgres }
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    env: { PGHOST: 127.0.0.1, PGPORT: 5432, PGUSER: postgres, PGPASSWORD: postgres, MEMBRES: ../jaxaj-membres }
+    env: { PGHOST: 127.0.0.1, PGPORT: 5432, PGUSER: postgres, PGPASSWORD: postgres, MEMBRES: ../jaxaj-api-membres }
     defaults:
       run: { working-directory: comptes }
     steps:
       - uses: actions/checkout@v7
         with: { path: comptes }
-      - uses: actions/checkout@v7   # le schéma annuaire vient de jaxaj-membres
-        with: { repository: JaXaJ-MC/jaxaj-membres, path: jaxaj-membres }
+      - uses: actions/checkout@v7   # le schéma annuaire vient de jaxaj-api-membres
+        with: { repository: JaXaJ-MC/jaxaj-api-membres, path: jaxaj-api-membres }
       - uses: shivammathur/setup-php@v2
         with: { php-version: '8.4', extensions: 'pdo_pgsql, intl', tools: composer, coverage: none }
       - run: composer install --no-interaction --no-progress

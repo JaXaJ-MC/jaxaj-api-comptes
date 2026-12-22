@@ -1,6 +1,6 @@
 # Comptes JaXaJ MC
 
-Brique d'authentification commune à toutes les applications du club JaXaJ MC : elle sait qui se connecte et ce qu'il a le droit de faire. Un compte est toujours celui d'une personne de l'annuaire (`jaxaj-membres`). L'appli délivre des jetons signés (JWT) que les autres applications vérifient avec la clé publique, sans jamais rappeler l'appli comptes.
+Brique d'authentification commune à toutes les applications du club JaXaJ MC : elle sait qui se connecte et ce qu'il a le droit de faire. Un compte est toujours celui d'une personne de l'annuaire (`jaxaj-api-membres`). L'appli délivre des jetons signés (JWT) que les autres applications vérifient avec la clé publique, sans jamais rappeler l'appli comptes.
 
 Symfony 7.4 LTS, PHP 8.4, PostgreSQL (schéma `compte`, à côté du schéma `annuaire`). En production : `https://jaxaj.maxo2.eu/comptes/`.
 
@@ -8,13 +8,13 @@ Symfony 7.4 LTS, PHP 8.4, PostgreSQL (schéma `compte`, à côté du schéma `an
 
 L'outil de gestion du club est fait de plusieurs applications qui se servent mutuellement de source de données, derrière une même adresse (`jaxaj.maxo2.eu`) :
 
-- `jaxaj-comptes` (ce dépôt) : les comptes, les mots de passe, les jetons et les droits ;
-- `jaxaj-membres` : l'annuaire (personnes, clubs, associations), les adhésions et les cotisations, dont dépend ce dépôt (un compte pointe vers une fiche de l'annuaire) ;
-- `jaxaj-evenements` : le calendrier des événements ;
-- `jaxaj-caisse` : l'ouverture et la fermeture des caisses, les notes à crédit ;
-- `jaxaj-gestion` : l'interface web (React) qui parle à toutes les API, y compris celle-ci ;
-- `calendrier-annuel` : le service qui dessine l'image du calendrier ;
-- `infra-dedibox` : le serveur (nginx, PostgreSQL, installation et déploiement), dépôt privé.
+- `jaxaj-api-comptes` (ce dépôt) : les comptes, les mots de passe, les jetons et les droits ;
+- `jaxaj-api-membres` : l'annuaire (personnes, clubs, associations), les adhésions et les cotisations, dont dépend ce dépôt (un compte pointe vers une fiche de l'annuaire) ;
+- `jaxaj-api-evenements` : le calendrier des événements ;
+- `jaxaj-api-caisse` : l'ouverture et la fermeture des caisses, les notes à crédit ;
+- `jaxaj-web-gestion` : l'interface web (React) qui parle à toutes les API, y compris celle-ci ;
+- `jaxaj-calendrier` : le service qui dessine l'image du calendrier ;
+- `jaxaj-infra` : le serveur (nginx, PostgreSQL, installation et déploiement), dépôt privé.
 
 ## Principes
 
@@ -26,9 +26,9 @@ L'outil de gestion du club est fait de plusieurs applications qui se servent mut
 
 ## Ce que l'appli ne fait pas
 
-- Pas d'écran à elle : les pages de l'API sont consommées par `jaxaj-gestion`, seules les pages ouvertes depuis un e-mail existent (activation, mot de passe oublié, nouveau mot de passe).
+- Pas d'écran à elle : les pages de l'API sont consommées par `jaxaj-web-gestion`, seules les pages ouvertes depuis un e-mail existent (activation, mot de passe oublié, nouveau mot de passe).
 - Pas de connexion par un tiers (Google, etc.), pas de double authentification.
-- Pas de gestion des droits propre à une application : elle stocke et transmet `application:role[:perimetre]` sans en connaître le sens. Le sens est défini par chaque application (voir `jaxaj-membres/docs/droits.md`, le README de `jaxaj-caisse`, etc.).
+- Pas de gestion des droits propre à une application : elle stocke et transmet `application:role[:perimetre]` sans en connaître le sens. Le sens est défini par chaque application (voir `jaxaj-api-membres/docs/droits.md`, le README de `jaxaj-api-caisse`, etc.).
 - Pas de révocation immédiate : un droit retiré, ou un compte désactivé, reste effectif jusqu'à l'expiration du jeton déjà délivré, 15 minutes au plus.
 - Pas de liste de diffusion ni d'e-mails autres que l'invitation et la réinitialisation du mot de passe.
 
@@ -36,7 +36,7 @@ L'outil de gestion du club est fait de plusieurs applications qui se servent mut
 
 ### Parcours d'une personne
 
-1. **Transformer en compte.** Un administrateur des comptes (`comptes:admin`) crée le compte depuis la fiche de la personne dans `jaxaj-gestion` (bouton « Transformer en compte »), en choisissant l'adresse e-mail, les droits et l'adresse d'envoi. Un e-mail part avec un lien valable 7 jours.
+1. **Transformer en compte.** Un administrateur des comptes (`comptes:admin`) crée le compte depuis la fiche de la personne dans `jaxaj-web-gestion` (bouton « Transformer en compte »), en choisissant l'adresse e-mail, les droits et l'adresse d'envoi. Un e-mail part avec un lien valable 7 jours.
 2. **Activation.** La personne ouvre `/compte/activer/<lien>` et choisit son mot de passe (12 caractères au moins). Le lien ne sert qu'une fois.
 3. **Connexion.** `POST /api/connexion` renvoie un JWT valable 15 minutes. Un jeton de renouvellement (30 jours, à usage unique) arrive dans un cookie `HttpOnly`, `SameSite=Strict`, limité au chemin de connexion : le JavaScript de la page n'y a pas accès. Tant qu'il est valable, l'interface obtient un nouveau JWT sans redemander le mot de passe.
 4. **Mot de passe oublié.** `/compte/mot-de-passe-oublie` envoie un lien valable deux heures, sans jamais révéler si l'adresse a un compte.
@@ -44,13 +44,13 @@ L'outil de gestion du club est fait de plusieurs applications qui se servent mut
 
 ### Gérer un compte (administrateur)
 
-Dans `jaxaj-gestion`, sur la fiche d'une personne, le bloc « Compte de connexion » permet de :
+Dans `jaxaj-web-gestion`, sur la fiche d'une personne, le bloc « Compte de connexion » permet de :
 
 - **modifier les droits** : les droits retirés sont fermés à la veille, les nouveaux ouverts aujourd'hui ; le changement s'applique au plus tard à l'expiration du jeton en cours (15 minutes) ;
 - **désactiver** le compte (plus de connexion) ou le réactiver ;
 - **renvoyer l'invitation**, éventuellement à une autre adresse e-mail et depuis une autre adresse d'envoi (un nouveau lien annule l'ancien) ;
 
-Quand deux fiches de l'annuaire sont fusionnées (écran des doublons de `jaxaj-gestion`), le compte de la fiche absorbée est rattaché à la fiche conservée (`PATCH /api/comptes/{id}` avec `personne`), sauf si cette fiche a déjà un compte.
+Quand deux fiches de l'annuaire sont fusionnées (écran des doublons de `jaxaj-web-gestion`), le compte de la fiche absorbée est rattaché à la fiche conservée (`PATCH /api/comptes/{id}` avec `personne`), sauf si cette fiche a déjà un compte.
 
 Le tout premier administrateur se crée en ligne de commande (voir « Installation »).
 
@@ -59,11 +59,11 @@ Le tout premier administrateur se crée en ligne de commande (voir « Installati
 | Droit | Sens |
 |---|---|
 | `comptes:admin` | gérer les comptes et voir les adresses d'envoi (cette appli) |
-| `membres:admin`, `membres:gestion[:asso]`, `membres:inscription[:asso]`, `membres:historique[:asso]`, `membres:tresorerie[:asso]`, `membres:accueil[:asso]` | annuaire, adhésions, cotisations ; voir `jaxaj-membres/docs/droits.md` |
+| `membres:admin`, `membres:gestion[:asso]`, `membres:inscription[:asso]`, `membres:historique[:asso]`, `membres:tresorerie[:asso]`, `membres:accueil[:asso]` | annuaire, adhésions, cotisations ; voir `jaxaj-api-membres/docs/droits.md` |
 | `evenements:admin` | saisie des événements et des calendriers |
 | `caisse:tenir[:chapitre]`, `caisse:admin[:chapitre]` | tenir la caisse d'un chapitre, ou l'administrer |
 
-La liste proposée dans l'écran « Modifier les droits » est dans `jaxaj-gestion` (`src/composants/BlocCompte.tsx`) : cette appli accepte n'importe quel `application:role` (minuscules, chiffres, `_`) et n'a pas de registre des rôles.
+La liste proposée dans l'écran « Modifier les droits » est dans `jaxaj-web-gestion` (`src/composants/BlocCompte.tsx`) : cette appli accepte n'importe quel `application:role` (minuscules, chiffres, `_`) et n'a pas de registre des rôles.
 
 ## Schémas
 
@@ -73,7 +73,7 @@ La liste proposée dans l'écran « Modifier les droits » est dans `jaxaj-gesti
 sequenceDiagram
     autonumber
     actor Admin as Administrateur (comptes:admin)
-    participant UI as jaxaj-gestion
+    participant UI as jaxaj-web-gestion
     participant API as Appli comptes
     participant BD as Base (schéma compte)
     participant Mail as Gmail de l'association
@@ -107,7 +107,7 @@ Un lien expiré, déjà utilisé ou invalide donne une page « Lien expiré » (
 sequenceDiagram
     autonumber
     actor Pers as Personne
-    participant UI as jaxaj-gestion (navigateur)
+    participant UI as jaxaj-web-gestion (navigateur)
     participant API as Appli comptes
     participant App as Autre application (membres, caisse…)
 
@@ -247,18 +247,18 @@ Les e-mails partent de l'adresse Gmail de l'association choisie à la création 
 
 - La table `compte.expediteur` (remplie par `sql/02_reference.sql`) donne pour chaque association une clé, l'adresse et le nom affiché ; l'un d'eux est l'expéditeur par défaut.
 - À chaque clé correspond un transport dans `config/packages/mailer.yaml`, dont le DSN est la variable `MAILER_DSN_<CLE>`, par exemple `gmail+smtp://adresse%40gmail.com:MOTDEPASSEAPPLICATION@default`. Le mot de passe d'application Google ne va jamais en base ni dans git.
-- Sur le serveur, ces valeurs ne se saisissent pas à la main : on dépose le DSN complet dans `~/installation/secrets/mailer-dsn-<cle>` (clés `mere`, `bearn`, `euskadi`, `productions`) et on relance l'étape 60 de `infra-dedibox` (`sudo bash ~/installation/installer.sh 60`) ; le fichier est effacé après usage. Un fichier mal nommé est ignoré, et l'étape le signale.
+- Sur le serveur, ces valeurs ne se saisissent pas à la main : on dépose le DSN complet dans `~/installation/secrets/mailer-dsn-<cle>` (clés `mere`, `bearn`, `euskadi`, `productions`) et on relance l'étape 60 de `jaxaj-infra` (`sudo bash ~/installation/installer.sh 60`) ; le fichier est effacé après usage. Un fichier mal nommé est ignoré, et l'étape le signale.
 - Mot de passe d'application Google : sur le compte Gmail, activer la validation en deux étapes, puis le créer sur https://myaccount.google.com/apppasswords. Si le compte est lié à un domaine ou à une organisation, cette option peut être absente.
 
 **Une adresse sans mot de passe n'envoie rien, et l'appli le dit.** Sans `MAILER_DSN_<CLE>`, le transport est nul et avalerait le message en silence : l'appli le détecte (`configure` faux dans `/api/expediteurs`), refuse d'inviter depuis cette adresse (422, rien n'est créé), et si Gmail refuse l'envoi (mot de passe révoqué, serveur injoignable) le compte est créé et la réponse est une erreur 502 qui nomme l'adresse et la cause. On renvoie alors l'invitation, en changeant si besoin l'adresse d'envoi. Le mot de passe oublié ne dit rien à l'utilisateur (ce serait révéler qu'un compte existe) : l'échec est écrit dans le journal.
 
-Ajouter un expéditeur : une ligne dans `compte.expediteur`, un transport du même nom dans `mailer.yaml`, sa variable `MAILER_DSN_<CLE>` (et son nom accepté par l'étape 60 de `infra-dedibox`). Une clé sans transport fait échouer l'envoi plutôt que de partir d'une autre adresse.
+Ajouter un expéditeur : une ligne dans `compte.expediteur`, un transport du même nom dans `mailer.yaml`, sa variable `MAILER_DSN_<CLE>` (et son nom accepté par l'étape 60 de `jaxaj-infra`). Une clé sans transport fait échouer l'envoi plutôt que de partir d'une autre adresse.
 
 ## Installation et développement
 
 ```sh
 composer install
-# schémas : jaxaj-membres/sql/01_schema.sql et 02_reference.sql, puis sql/01_schema.sql et sql/02_reference.sql
+# schémas : jaxaj-api-membres/sql/01_schema.sql et 02_reference.sql, puis sql/01_schema.sql et sql/02_reference.sql
 php bin/console lexik:jwt:generate-keypair   # clés dans config/jwt, jamais versionnées
 ```
 
@@ -274,12 +274,12 @@ Lancer en local (avec une base qui contient l'annuaire) :
 APP_ENV=dev DATABASE_URL="postgresql://…@127.0.0.1:5432/jaxaj?serverVersion=17&charset=utf8" php -S 127.0.0.1:8000 -t public
 ```
 
-L'interface de développement (`jaxaj-gestion`, `npx vite`) relaie `/comptes` vers le port 8000.
+L'interface de développement (`jaxaj-web-gestion`, `npx vite`) relaie `/comptes` vers le port 8000.
 
 ## Tests
 
 ```sh
-PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres bin/preparer-tests   # clés de test et base jaxaj_test (annuaire de ../jaxaj-membres, puis ce schéma)
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres bin/preparer-tests   # clés de test et base jaxaj_test (annuaire de ../jaxaj-api-membres, puis ce schéma)
 php bin/phpunit
 ```
 
@@ -287,4 +287,4 @@ php bin/phpunit
 
 ## Déploiement
 
-Une poussée sur `main` lance les tests sur GitHub (`.github/workflows/verification-deploiement.yml`), puis, s'ils passent, `jaxaj-deployer comptes` sur la Dédibox : mise à jour du code, `composer install`, migrations de `sql/migrations/` (suivies dans `compte.migration_comptes`), rechargement de PHP-FPM, retour arrière automatique en cas d'échec. La mise en place du serveur, de nginx et des secrets est décrite dans `infra-dedibox`.
+Une poussée sur `main` lance les tests sur GitHub (`.github/workflows/verification-deploiement.yml`), puis, s'ils passent, `jaxaj-deployer comptes` sur la Dédibox : mise à jour du code, `composer install`, migrations de `sql/migrations/` (suivies dans `compte.migration_comptes`), rechargement de PHP-FPM, retour arrière automatique en cas d'échec. La mise en place du serveur, de nginx et des secrets est décrite dans `jaxaj-infra`.

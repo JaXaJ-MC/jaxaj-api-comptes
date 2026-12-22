@@ -1,5 +1,5 @@
 -- Comptes JaXaJ MC : brique commune d'authentification de toutes les applications du club.
--- Schéma PostgreSQL « compte », à charger après le schéma « annuaire » de jaxaj-membres :
+-- Schéma PostgreSQL « compte », à charger après le schéma « annuaire » de jaxaj-api-membres :
 -- un compte est toujours celui d'une personne de l'annuaire.
 --
 -- L'appli comptes délivre des jetons signés (JWT). Les autres applications les vérifient avec
