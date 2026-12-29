@@ -49,7 +49,7 @@ php bin/phpunit                                   # après bin/preparer-tests (P
 php bin/console compte:inviter … --droit=…        # créer un compte
 ```
 
-Environnement local de l'utilisateur : Postgres.app sur le port 54329 (binaires dans `/Applications/Postgres.app/Contents/Versions/15/bin`, hors du PATH), base `jaxaj_dev`, rôle `test`. API sur `php -S 127.0.0.1:8000 -t public` avec `APP_ENV=dev` et `DATABASE_URL=postgresql://test@127.0.0.1:54329/jaxaj_dev?serverVersion=15&charset=utf8`. Interface : `jaxaj-web-gestion` avec **Node 24** (`export PATH=~/.nvm/versions/node/v24.22.3/bin:$PATH`, le Node par défaut est 16), `npx vite` sur http://localhost:5173. Compte de test local : `essai@jaxaj.local` (droits comptes, membres, événements, caisse : administrateur) ; son mot de passe est connu de l'utilisateur, à lui redonner à chaque ouverture d'une page locale.
+Environnement local de l'utilisateur : Postgres.app sur le port 5432 (binaires dans `/Applications/Postgres.app/Contents/Versions/15/bin`, hors du PATH), base `jaxaj_dev`, rôle `test`. API sur `php -S 127.0.0.1:8000 -t public` avec `APP_ENV=dev` et `DATABASE_URL=postgresql://test@127.0.0.1:5432/jaxaj_dev?serverVersion=15&charset=utf8`. Interface : `jaxaj-web-gestion` avec **Node 24** (`export PATH=~/.nvm/versions/node/v24.22.3/bin:$PATH`, le Node par défaut est 16), `npx vite` sur http://localhost:5173. Compte de test local : `essai@jaxaj.local` (droits comptes, membres, événements, caisse : administrateur) ; son mot de passe est connu de l'utilisateur, à lui redonner à chaque ouverture d'une page locale.
 
 Règles de travail avec l'utilisateur :
 
